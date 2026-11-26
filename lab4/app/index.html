@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyAssist AI — Локальний помічник для навчання та розробки</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+      </svg>
+      <h1>StudyAssist AI</h1>
+      <span class="brand-badge">Local LLM Suite</span>
+    </div>
+    <div class="status-badge" id="statusBadge">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Перевірка сервера...</span>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- Sidebar: Settings & Hardware -->
+    <aside class="sidebar">
+      <h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        Параметри генерації
+      </h2>
+
+      <div class="control-group">
+        <label for="apiUrlInput">Адреса рантайму API</label>
+        <input type="text" id="apiUrlInput" value="http://localhost:11434/v1">
+      </div>
+
+      <div class="control-group">
+        <label for="modelSelect">Локальна модель</label>
+        <select id="modelSelect">
+          <option value="qwen3:1.7b" selected>qwen3:1.7b (Базова, 1.7B, Q4_K_M)</option>
+          <option value="qwen2.5:0.5b">qwen2.5:0.5b (Швидка, 0.5B, Q4_K_M)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="tempInput">Температура (Temperature): <span id="tempVal">0.2</span></label>
+        <input type="range" id="tempInput" min="0" max="1.0" step="0.05" value="0.2">
+        <small style="color: var(--text-muted); font-size: 0.75rem;">Низька (0.2) для структурованих тестів і коду, висока (>0.7) для креативних відповідей.</small>
+      </div>
+
+      <div class="control-group">
+        <label for="maxTokensInput">Ліміт токенів (Max Tokens): <span id="maxTokensVal">1024</span></label>
+        <input type="range" id="maxTokensInput" min="1024" max="4096" step="128" value="1024">
+        <small style="color: var(--text-muted); font-size: 0.75rem;">Обов'язковий ліміт для запобігання зацикленню малих моделей.</small>
+      </div>
+
+      <div class="control-group">
+        <label for="reasoningSelect">Режим міркування (Reasoning)</label>
+        <select id="reasoningSelect">
+          <option value="none" selected>none (Вимкнено — висока швидкість)</option>
+          <option value="low">low</option>
+          <option value="medium">medium</option>
+        </select>
+      </div>
+
+      <div class="control-group" style="margin-top: 0.5rem; border-top: 1px solid var(--card-border); padding-top: 0.75rem;">
+        <label style="color: #cbd5e1; font-weight: 600;">Залізо хоста</label>
+        <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+          <div>• <strong>GPU:</strong> <span id="hwGpu">Визначення...</span></div>
+          <div>• <strong>CPU:</strong> <span id="hwCpu">Визначення...</span></div>
+          <div>• <strong>RAM:</strong> <span id="hwRam">Визначення...</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Navigation Tabs -->
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="study" onclick="switchMode('study')">
+          Картки та Тести
+        </button>
+        <button class="mode-tab" data-mode="code" onclick="switchMode('code')">
+          Код і Юніт-тести
+        </button>
+        <button class="mode-tab" data-mode="chat" onclick="switchMode('chat')">
+          Вільний діалог
+        </button>
+      </div>
+
+      <!-- Error Banner -->
+      <div class="error-banner" id="errorBanner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span id="errorMessage">Помилка підключення до сервера Ollama. Перевірте, чи запущено <code>ollama serve</code>.</span>
+      </div>
+
+      <!-- Input Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3 id="panelTitle">Вхідний матеріал для вивчення</h3>
+          <div class="quick-presets" id="presetsContainer">
+            <!-- Dynamic presets per mode -->
+          </div>
+        </div>
+
+        <textarea class="input-box" id="userInput" placeholder="Введіть текст конспекту або тему для карток..."></textarea>
+
+        <div class="actions-bar">
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-primary" id="generateBtn" onclick="runGeneration()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Згенерувати
+            </button>
+            <button class="btn btn-secondary" id="stopBtn" onclick="stopGeneration()" disabled>
+              Зупинити
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary" onclick="clearInput()">Очистити</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Performance Metrics -->
+      <div class="metrics-bar" id="metricsBar">
+        <div class="metric-item">TTFT: <span id="metricTTFT">—</span></div>
+        <div class="metric-item">Швидкість: <span id="metricSpeed">—</span> tok/s</div>
+        <div class="metric-item">Токенів: <span id="metricTokens">—</span></div>
+        <div class="metric-item">Час: <span id="metricLatency">—</span> с</div>
+      </div>
+
+      <!-- Output Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Згенерована відповідь асистента</h3>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary" onclick="copyOutput()" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Скопіювати</button>
+            <button class="btn btn-secondary" onclick="downloadMarkdown()" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Зберегти .md</button>
+          </div>
+        </div>
+
+        <div class="output-container" id="outputContent">Тут з'явиться результат роботи локальної моделі...</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- <footer>
+    StudyAssist AI · Лабораторна робота 4 «Локальний запуск і оптимізація моделей» · Державний університет «Житомирська політехніка»
+  </footer> -->
+
+  <script src="script.js"></script>
+</body>
+</html>
