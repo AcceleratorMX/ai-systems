@@ -1,0 +1,7 @@
+[postgresql] 2026-11-26 15:01:12.401 EET [3102] FATAL:  password authentication failed for user "app_user"
+[postgresql] 2026-11-26 15:01:13.112 EET [3105] FATAL:  password authentication failed for user "app_user"
+[postgresql] 2026-11-26 15:01:14.009 EET [3108] FATAL:  password authentication failed for user "app_user"
+[postgresql] 2026-11-26 15:03:45.882 EET [3120] ERROR:  deadlock detected
+[postgresql] 2026-11-26 15:03:45.882 EET [3120] DETAIL:  Process 3120 waits for ShareLock on transaction 88412; blocked by process 3119.
+[adguard] 2026/11/26 15:04:01 [info] tls: certificate for *.home.arpa expires in 2 days
+[adguard] 2026/11/26 15:04:19 [error] dnsproxy: exchange failed: tls: failed to verify certificate: x509: certificate has expired

@@ -1,0 +1,7 @@
+[journalctl] Nov 26 14:12:01 redserver systemd[1]: Failed to start postgresql@17-main.service - PostgreSQL Cluster 17-main.
+[journalctl] Nov 26 14:12:03 redserver kernel: [14822.104] Out of memory: Killed process 2145 (postgres) total-vm:1842100kB, anon-rss:912400kB
+[journalctl] Nov 26 14:12:05 redserver AdGuardHome[842]: [error] upstream 1.1.1.1:53: dial udp 1.1.1.1:53: i/o timeout
+[journalctl] Nov 26 14:12:06 redserver AdGuardHome[842]: [error] upstream 1.1.1.1:53: dial udp 1.1.1.1:53: i/o timeout
+[journalctl] Nov 26 14:12:07 redserver AdGuardHome[842]: [error] upstream 1.1.1.1:53: dial udp 1.1.1.1:53: i/o timeout
+[nginx] 2026/11/26 14:12:10 [error] 1120#1120: *418 connect() failed (111: Connection refused) while connecting to upstream, client: 192.168.1.50, server: adguard.local, request: "GET /control/status HTTP/1.1"
+[nginx] 2026/11/26 14:12:11 [error] 1120#1120: *419 connect() failed (111: Connection refused) while connecting to upstream, client: 192.168.1.50, server: adguard.local, request: "GET /control/status HTTP/1.1"

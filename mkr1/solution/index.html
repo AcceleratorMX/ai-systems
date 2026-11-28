@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LogSentinel AI — Інтелектуальний аналіз логів сервера</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+        <line x1="6" y1="6" x2="6.01" y2="6"></line>
+        <line x1="6" y1="18" x2="6.01" y2="18"></line>
+      </svg>
+      <h1>LogSentinel AI</h1>
+      <span class="brand-badge">Server Ops & Local LLM</span>
+    </div>
+    <div class="status-badge" id="statusBadge">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Перевірка Ollama...</span>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <h2>Джерело та параметри</h2>
+
+      <div class="control-group">
+        <label for="sourceModeSelect">Режим отримання логів</label>
+        <select id="sourceModeSelect" onchange="toggleSourceFields()">
+          <option value="ssh">Віддалений сервер (SSH)</option>
+          <option value="sample">Тестовий файл (sample_logs/)</option>
+          <option value="manual">Ручний ввід / вставка логів</option>
+        </select>
+      </div>
+
+      <!-- SSH Options -->
+      <div id="sshOptionsGroup" class="sub-box">
+        <div class="control-group">
+          <label for="sshHostInput">SSH Хост (IP / Tailscale)</label>
+          <input type="text" id="sshHostInput" placeholder="192.168.1.100">
+        </div>
+        <div class="control-group" style="margin-top: 0.5rem;">
+          <label for="sshUserInput">Користувач SSH</label>
+          <input type="text" id="sshUserInput" placeholder="alex">
+        </div>
+        <div class="control-group" style="margin-top: 0.6rem;">
+          <label>Сервіси для моніторингу</label>
+          <div class="checkbox-grid">
+            <label class="chk-item"><input type="checkbox" value="journalctl" checked> systemd / journalctl</label>
+            <label class="chk-item"><input type="checkbox" value="postgresql" checked> PostgreSQL</label>
+            <label class="chk-item"><input type="checkbox" value="adguard" checked> AdGuard Home</label>
+            <label class="chk-item"><input type="checkbox" value="nginx" checked> Nginx</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample File Options -->
+      <div id="sampleOptionsGroup" class="sub-box" style="display: none;">
+        <div class="control-group">
+          <label for="sampleFileSelect">Файл із sample_logs/</label>
+          <select id="sampleFileSelect"></select>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="apiUrlInput">Ollama API URL</label>
+        <input type="text" id="apiUrlInput" value="http://localhost:11434/v1">
+      </div>
+
+      <div class="control-group">
+        <label for="modelSelect">Модель аналізу</label>
+        <select id="modelSelect">
+          <option value="qwen3:1.7b" selected>qwen3:1.7b (Рекомендована, Q4_K_M)</option>
+          <option value="qwen2.5:0.5b">qwen2.5:0.5b (Швидка, 0.5B)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="reasoningSelect">Глибина аналізу (Reasoning)</label>
+        <select id="reasoningSelect">
+          <option value="none" selected>none (Миттєвий звіт)</option>
+          <option value="low">low (Пошук першопричин)</option>
+          <option value="medium">medium (Глибока кореляція)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="maxTokensInput">Ліміт токенів: <span id="maxTokensVal">1536</span></label>
+        <input type="range" id="maxTokensInput" min="1024" max="4096" step="128" value="1536">
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div class="error-banner" id="errorBanner">
+        <span id="errorMessage">Помилка</span>
+      </div>
+
+      <!-- Step 1: Collect & Deduplicate Logs -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3>Збір та попередня дедуплікація логів</h3>
+            <small id="sourceStatusLabel" style="color: var(--text-muted);">Джерело ще не опитано</small>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary" id="collectBtn" onclick="collectLogs()">
+              Зібрати логи
+            </button>
+            <button class="btn btn-primary" id="analyzeBtn" onclick="collectAndAnalyze()">
+              Зібрати й проаналізувати (AI)
+            </button>
+          </div>
+        </div>
+
+        <div class="dedup-stats" id="dedupStatsBar">
+          <span>Сирих рядків: <strong id="statRawLines">0</strong></span>
+          <span>Унікальних після стиснення: <strong id="statUniqueLines">0</strong></span>
+          <span>Економія шуму: <strong id="statReduction">0%</strong></span>
+        </div>
+
+        <textarea class="input-box" id="logsInput" placeholder="Натисніть «Зібрати логи» для автоматичного збору з сервера або вставте фрагмент логів сюди вручну..."></textarea>
+      </div>
+
+      <!-- Performance & Evidence Metrics -->
+      <div class="metrics-bar">
+        <div class="metric-item">TTFT: <span id="metricTTFT">—</span></div>
+        <div class="metric-item">Швидкість: <span id="metricSpeed">—</span> tok/s</div>
+        <div class="metric-item">Токенів: <span id="metricTokens">—</span></div>
+        <div class="metric-item">Час аналізу: <span id="metricLatency">—</span> с</div>
+        <div class="metric-item" style="margin-left: auto;">Лог доказів: <span id="evidenceStatus">очікування</span></div>
+      </div>
+
+      <!-- Step 2: AI Incident Report -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Звіт діагностики та рекомендації щодо виправлення</h3>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary" id="stopBtn" onclick="stopGeneration()" disabled style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Зупинити</button>
+            <button class="btn btn-secondary" onclick="copyReport()" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Скопіювати</button>
+            <button class="btn btn-secondary" onclick="downloadReport()" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Зберегти .md</button>
+          </div>
+        </div>
+
+        <div class="output-container" id="reportOutput">Тут з'явиться структурований аналіз інцидентів, першопричин та команд відновлення...</div>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
